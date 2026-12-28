@@ -1,3 +1,3 @@
-# TIBA Patisserie
+# TIBA Café
 
-Premium sweets shop website and management system.
+Premium café ordering and management system.
