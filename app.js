@@ -120,7 +120,8 @@ function renderOffers(){
  const el=$("#offerCards");if(!el)return;
  el.innerHTML=items.map(p=>'<button type="button" class="offer-card" data-open-product="'+esc(p.id)+'"><img loading="lazy" src="'+esc(imgUrl(p))+'" alt="'+esc(p.name)+'"><span class="offer-card-copy"><b>'+esc(p.name)+'</b><del>'+money(p.price)+'</del><strong>'+money(p.discount_price)+'</strong><small>السعر بعد الخصم</small></span></button>').join("");
 }
-\nfunction renderCategories(){
+
+function renderCategories(){
  const offersKey="__tiba_offers__";
  const visibleCategories=state.categories.filter(function(c){return !["العروض والباقات","العروض"].includes(String(c.name||"").trim())});
  let html='<button class="chip '+(!state.category?"active":"")+'" data-cat="">الكل</button>';
