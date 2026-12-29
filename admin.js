@@ -510,37 +510,6 @@ async function products(){
  $("#printProducts").onclick=()=>{const list=rows.filter(p=>p.active);const w=window.open("","_blank");if(!w)return toast("اسمح بفتح نافذة الطباعة لتصدير PDF");w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>قائمة منتجات TIBA</title><style>body{font-family:Arial;padding:25px;color:#49352e}h1{text-align:center}table{width:100%;border-collapse:collapse}td,th{border:1px solid #ddd;padding:9px;text-align:right}th{background:#f7e7dd}@media print{button{display:none}}</style><h1>TIBA Patisserie - قائمة المنتجات</h1><table><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>الوحدة</th></tr>'+list.map(p=>'<tr><td>'+String(p.name||"")+'</td><td>'+String(p.categories?.name||"")+'</td><td>'+Number(p.discount_price??p.price).toFixed(2)+' جنيه</td><td>'+(p.price_unit==="kg"?"كيلو":"قطعة")+'</td></tr>').join("")+'</table><script>window.onload=()=>window.print()<\\/script></html>');w.document.close()};
  draw();
 }
-const originalSettingsView=settingsView;
-settingsView=async function(){
- await originalSettingsView();
- const card=document.createElement("section");card.className="form-card backup-card";card.innerHTML='<h3>🛡️ النسخ الاحتياطي للمنيو</h3><p>احفظ نسخة من الأقسام والمنتجات والأسعار والخصومات وترتيبها وإعدادات المتجر في ملف واحد. الصور تُحفظ كروابطها الحالية.</p><div class="backup-actions"><button type="button" class="primary-btn" id="downloadCatalogBackup">تنزيل نسخة احتياطية</button><label class="secondary-btn backup-file-label">استعادة نسخة من ملف<input id="restoreCatalogBackup" type="file" accept="application/json,.json" hidden></label></div><small>الاستعادة تدمج البيانات الموجودة في الملف مع المنيو الحالي ولا تحذف المنتجات أو الأقسام الحالية.</small><div id="backupStatus" class="backup-status" aria-live="polite"></div>';
- $("#view").appendChild(card);
- $("#downloadCatalogBackup").onclick=async()=>{
-  const [p,c,s]=await Promise.all([db.from("products").select("*").order("sort_order"),db.from("categories").select("*").order("sort_order"),db.from("cafe_settings").select("*").limit(1).maybeSingle()]);
-  if(p.error||c.error||s.error)return toast("تعذر تجهيز النسخة الاحتياطية");
-  const safeSettings=s.data?{cafe_name:s.data.cafe_name,currency:s.data.currency,tax_percent:s.data.tax_percent,service_percent:s.data.service_percent}:null;
-  const backup={app:"TIBA Patisserie",type:"catalog-backup",version:1,created_at:new Date().toISOString(),categories:c.data||[],products:p.data||[],settings:safeSettings};
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="TIBA-catalog-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);$("#backupStatus").textContent="تم تجهيز النسخة الاحتياطية وتنزيلها.";
- };
- $("#restoreCatalogBackup").onchange=async e=>{
-  const file=e.target.files?.[0];if(!file)return;
-  try{
-   const backup=JSON.parse(await file.text());
-   if(backup.app!=="TIBA Patisserie"||backup.type!=="catalog-backup"||!Array.isArray(backup.categories)||!Array.isArray(backup.products))throw new Error("الملف ليس نسخة احتياطية صالحة من TIBA.");
-   if(!await requireDeletePassword("لاستعادة نسخة المنيو"))return;
-   if(!confirm("سيتم دمج "+backup.categories.length+" قسم و"+backup.products.length+" منتج من النسخة مع البيانات الحالية. هل تريد المتابعة؟"))return;
-   const cats=backup.categories.map(({id,name,name_en,icon,active,sort_order})=>({id,name,name_en,icon,active,sort_order}));
-   const prods=backup.products.map(({id,category_id,name,description,price,image_url,image_urls,active,notes_enabled,sort_order,price_unit,discount_price})=>({id,category_id,name,description,price,image_url,image_urls,active,notes_enabled,sort_order,price_unit,discount_price}));
-   if(cats.length){const r=await db.from("categories").upsert(cats,{onConflict:"id"});if(r.error)throw r.error}
-   if(prods.length){const r=await db.from("products").upsert(prods,{onConflict:"id"});if(r.error)throw r.error}
-   if(backup.settings){const current=await db.from("cafe_settings").select("id").limit(1).maybeSingle();if(current.data){const r=await db.from("cafe_settings").update(backup.settings).eq("id",current.data.id);if(r.error)throw r.error}}
-   toast("تم دمج النسخة الاحتياطية بنجاح");$("#backupStatus").textContent="اكتملت الاستعادة. حدّث صفحة الزبون لمشاهدة البيانات.";
-   invalidateAllAdminViews();
-  }catch(err){toast("تعذرت الاستعادة: "+(err.message||"ملف غير صالح"))}finally{e.target.value=""}
- };
-};
-
 async function categories(){
  invalidateAdminView("categories");
  const r=await db.from("categories").select("*").order("sort_order");if(r.error)throw r.error;
