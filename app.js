@@ -1,5 +1,5 @@
-const SUPABASE_URL="https://qnkddysjbiauplefuxaq.supabase.co";
-const SUPABASE_KEY="";
+const SUPABASE_URL="https://jnmkmevjifzedbbtjqva.supabase.co";
+const SUPABASE_KEY="sb_publishable_kBFoIt-Op1BM3YqUROrrXw_F_cdRhAH";
 function restBuilder(table,method="GET",payload=null){
  let selectText="*";let filters=[];let orderText="";let limitValue=null;let wantSingle=false;let returnRep=false;
  async function run(){
