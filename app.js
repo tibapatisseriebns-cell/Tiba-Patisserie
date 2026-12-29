@@ -11,12 +11,19 @@ async function loadMenu(){
  const data=await r.json().catch(()=>null);if(!r.ok||!data)throw new Error(data?.error||"تعذر تحميل المنيو");
  state.categories=(data.categories||[]).filter(c=>c.active!==false);
  state.products=(data.products||[]).filter(p=>p.active!==false);
- renderCategories();renderProducts();
+ renderCategories();renderOffers();renderProducts();
 }
 function renderCategories(){
  const el=$("#categories");const cats=state.categories.filter(c=>!["العروض","العروض والباقات"].includes(String(c.name||"").trim()));
  el.innerHTML='<button class="chip '+(!state.category?"active":"")+'" data-cat="">كل المنتجات</button>'+cats.map(c=>'<button class="chip '+(state.category===c.id?"active":"")+'" data-cat="'+esc(c.id)+'">'+esc(c.icon||"✦")+" "+esc(c.name)+'</button>').join("");
  el.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{state.category=b.dataset.cat;renderCategories();renderProducts()});
+}
+function renderOffers(){
+ const names=["كعك","بسكوت","بتي فور","غريبة","كوكيز"];
+ const items=names.map(name=>state.products.find(p=>String(p.name||"").trim()===name)).filter(p=>p&&p.discount_price!=null&&Number(p.discount_price)<Number(p.price));
+ const el=$("#offerCards");if(!el)return;
+ el.innerHTML=items.map(p=>'<button class="offer-card" type="button" data-offer="'+esc(p.id)+'"><img loading="lazy" src="'+esc(productImage(p)||"")+'" alt="'+esc(p.name)+'"><span class="offer-card-copy"><b>'+esc(p.name)+'</b><del>'+money(p.price)+'</del><strong>'+money(p.discount_price)+'</strong><small>'+(p.price_unit==="kg"?'للكيلو':'السعر بعد الخصم')+'</small></span></button>').join("");
+ el.querySelectorAll("[data-offer]").forEach(b=>{const p=items.find(x=>String(x.id)===b.dataset.offer);b.onclick=()=>showProduct(p)});
 }
 function renderProducts(){
  const q=state.query.trim().toLocaleLowerCase("ar");
