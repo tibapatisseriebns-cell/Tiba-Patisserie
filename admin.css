@@ -585,3 +585,5 @@ body>.developer-footer .developer-contacts a{
 .catalog-stats small{color:#8c766d}.catalog-stats b{font-size:25px;color:#a65f50;font-variant-numeric:tabular-nums}
 .catalog-toolbar select{background:#fffaf6;border:1px solid #e7d5cb;border-radius:10px;padding:10px;color:#503b34;font:inherit}
 .status-pill{display:inline-flex;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700}.status-pill.is-active{background:#e8f5ed;color:#28774b}.status-pill.is-hidden{background:#f8e9e6;color:#a34f48}@media(max-width:760px){.catalog-stats{gap:7px}.catalog-stats>div{padding:10px}.catalog-stats b{font-size:21px}.catalog-toolbar>*{width:100%}.backup-actions>*{width:100%}}
+
+.reorder-row{cursor:grab}.reorder-row:active{cursor:grabbing}.drag-grip{display:inline-block;color:#b78b7a;font-size:19px;line-height:1;padding:0 7px;cursor:grab;user-select:none}.reorder-row.is-dragging{opacity:.42}.reorder-row.drag-over{outline:2px dashed #bd806c;outline-offset:-3px;background:#fff7f1}
