@@ -1,4 +1,4 @@
-const SUPABASE_URL="https://qnkddysjbiauplefuxaq.supabase.co";
+const SUPABASE_URL="https://jnmkmevjifzedbbtjqva.supabase.co";
 const SUPABASE_KEY=null;
 const ADMIN_GATEWAY=SUPABASE_URL+"/functions/v1/admin-gateway";
 const ADMIN_TOKEN=(location.hash||"").replace(/^#/,"");
