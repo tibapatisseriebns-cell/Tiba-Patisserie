@@ -281,7 +281,7 @@ async function reportsView(silent=false){
  const savedFrom=localStorage.getItem("20grams_reports_from")||defaultFrom;
  const savedTo=localStorage.getItem("20grams_reports_to")||cairoParts;
  const dateKey=value=>new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));
- if(!silent){$("#view").innerHTML='<div class="report-toolbar"><div><label>من <input type="date" id="reportFrom" value="'+savedFrom+'"></label><label>إلى <input type="date" id="reportTo" value="'+savedTo+'"></label><button class="primary-btn" id="runReports">تحديث التقارير</button></div><button class="secondary-btn" id="exportReports">تصدير Excel</button></div><div id="reportsContent"><div class="notice">جارٍ تحميل بيانات التقارير…</div></div>';}
+ if(!silent){$("#view").innerHTML='<div class="report-toolbar"><div><label>من <input type="date" id="reportFrom" value="'+savedFrom+'"></label><label>إلى <input type="date" id="reportTo" value="'+savedTo+'"></label><button class="primary-btn" id="runReports">تحديث التقارير</button></div><button class="secondary-btn" id="exportReports">تصدير التقرير PDF · A4</button></div><div id="reportsContent"><div class="notice">جارٍ تحميل بيانات التقارير…</div></div>';}
  if(!silent)$("#runReports").onclick=()=>{const a=$("#reportFrom").value,b=$("#reportTo").value;if(!a||!b||a>b)return toast("راجع تاريخ البداية والنهاية");localStorage.setItem("20grams_reports_from",a);localStorage.setItem("20grams_reports_to",b);reportsView()};
  const cairoMidnightIso=day=>{
   const [year,month,date]=day.split("-").map(Number);
@@ -355,55 +355,40 @@ async function reportsView(silent=false){
   catch(error){console.warn("Automatic report refresh failed",error)}
   finally{reportsRefreshBusy=false}
  },15000);
- $("#exportReports").onclick=async()=>{
-  const button=$("#exportReports");
-  if(!window.ExcelJS){toast("مكتبة Excel لم تُحمّل. حدّث الصفحة وحاول مرة أخرى.");return}
-  button.disabled=true;button.textContent="جارٍ تجهيز ملف Excel…";
-  try{
-   const workbook=new ExcelJS.Workbook();
-   workbook.creator="TIBA Patisserie";
-   workbook.subject="تقرير الطلبات";
-   workbook.title="TIBA Reports";
-   workbook.created=new Date();
-   const sheet=workbook.addWorksheet("تقرير الطلبات",{properties:{tabColor:{argb:"FFE58B55"}},views:[{rightToLeft:true,state:"frozen",ySplit:5}]});
-   sheet.columns=[{width:17},{width:20},{width:30},{width:24},{width:19}];
-   sheet.mergeCells("A1:E1");
-   const title=sheet.getCell("A1");title.value="TIBA PATISSERIE";title.font={name:"Cairo",size:20,bold:true,color:{argb:"FFFFFFFF"}};title.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF29483D"}};title.alignment={horizontal:"center",vertical:"middle"};
-   sheet.getRow(1).height=38;
-   sheet.mergeCells("A2:E2");
-   const period=sheet.getCell("A2");period.value="تقرير الطلبات من "+savedFrom+" إلى "+savedTo;period.font={name:"Cairo",size:12,bold:true,color:{argb:"FF29483D"}};period.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFE8D8"}};period.alignment={horizontal:"center",vertical:"middle"};
-   sheet.getRow(2).height=27;
-   sheet.mergeCells("A3:E3");
-   const completedTotal=completed.reduce((sum,o)=>sum+Number(o.total||0),0);
-   const info=sheet.getCell("A3");info.value="عدد الطلبات: "+rows.length+"    |    الطلبات المكتملة: "+completed.length+"    |    مبيعات الطلبات المكتملة: "+completedTotal.toFixed(2)+" جنيه";info.font={name:"Cairo",size:11,color:{argb:"FF555555"}};info.alignment={horizontal:"center",vertical:"middle"};
-   sheet.getRow(3).height=25;
-   sheet.addRow([]);
-   const exportRows=rows.map(o=>[dateKey(o.created_at),String(o.order_number||""),String(o.customer_name||"—"),label(o.status),Number(o.total||0)]);
-   sheet.addTable({name:"TibaOrdersReport",ref:"A5",headerRow:true,totalsRow:false,style:{theme:"TableStyleMedium2",showRowStripes:true,showColumnStripes:false},columns:[{name:"التاريخ"},{name:"رقم الطلب"},{name:"العميل"},{name:"الحالة"},{name:"الإجمالي (جنيه)"}],rows:exportRows});
-   const header=sheet.getRow(5);header.height=30;
-   header.eachCell(cell=>{cell.font={name:"Cairo",size:11,bold:true,color:{argb:"FFFFFFFF"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFB9683E"}};cell.alignment={horizontal:"center",vertical:"middle"};cell.border={top:{style:"thin",color:{argb:"FFD8B49D"}},bottom:{style:"medium",color:{argb:"FF29483D"}},left:{style:"thin",color:{argb:"FFE5D7CC"}},right:{style:"thin",color:{argb:"FFE5D7CC"}}}});
-   for(let rowIndex=6;rowIndex<6+exportRows.length;rowIndex++){
-    const row=sheet.getRow(rowIndex);row.height=24;
-    row.eachCell(cell=>{cell.font={name:"Cairo",size:10,color:{argb:"FF303030"}};cell.alignment={vertical:"middle",horizontal:cell.col===5?"center":"right"};cell.border={bottom:{style:"hair",color:{argb:"FFE7DED7"}}}});
-    row.getCell(5).numFmt='#,##0.00 "جنيه"';
-    row.getCell(2).alignment={horizontal:"center",vertical:"middle"};
-    row.getCell(1).alignment={horizontal:"center",vertical:"middle"};
-   }
-   sheet.autoFilter={from:"A5",to:"E"+Math.max(5,5+exportRows.length)};
-   sheet.pageSetup={orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9};
-   sheet.pageSetup.margins={left:0.25,right:0.25,top:0.5,bottom:0.5,header:0.2,footer:0.2};
-   const buffer=await workbook.xlsx.writeBuffer();
-   const bytes=buffer instanceof Uint8Array?buffer:new Uint8Array(buffer);
-   if(bytes.length<4||bytes[0]!==0x50||bytes[1]!==0x4b)throw new Error("ملف Excel الناتج غير مكتمل");
-   const mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-   const blob=new Blob([bytes],{type:mime});
-   const url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="TIBA-Orders-Report-"+savedFrom+"-to-"+savedTo+".xlsx";a.type=mime;a.style.display="none";
-   document.body.appendChild(a);a.click();
-   setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},60000);
-   toast("تم تجهيز ملف Excel بنجاح");
-  }catch(error){console.error("Excel export failed",error);toast("تعذر إنشاء ملف Excel: "+(error?.message||"خطأ غير معروف"))}
-  finally{button.disabled=false;button.textContent="تصدير Excel"}
+
+ $("#exportReports").onclick=()=>{
+  const button=$("#exportReports"),popup=window.open("","_blank");
+  if(!popup){toast("اسمح بفتح النوافذ المنبثقة لتصدير التقرير");return}
+  button.disabled=true;button.textContent="جارٍ تجهيز PDF…";
+  const safe=value=>String(value??"—").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const cash=value=>Number(value||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م";
+  const dateLabel=value=>{try{return new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value))}catch{return safe(value)}};
+  const statusRows=statuses.map(x=>'<tr><td>'+safe(x.name)+'</td><td class="num">'+x.count+'</td></tr>').join("");
+  const dailyRows=chartDays.map(x=>'<tr><td>'+safe(x.day)+'</td><td class="num">'+x.orders+'</td><td class="num">'+cash(x.revenue)+'</td></tr>').join("");
+  const bestRows=topProducts.length?topProducts.map((x,i)=>'<tr><td class="num">'+(i+1)+'</td><td>'+safe(x.name)+'</td><td class="num">'+x.quantity+'</td><td class="num">'+cash(x.revenue)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty-cell">لا توجد مبيعات مكتملة للمنتجات خلال الفترة.</td></tr>';
+  const customerExportRows=customerRows.length?customerRows.map(x=>'<tr><td>'+safe(x.name)+'</td><td class="phone">'+safe(x.phone)+'</td><td class="num">'+x.count+'</td></tr>').join(""):'<tr><td colspan="3" class="empty-cell">لا توجد بيانات عملاء.</td></tr>';
+  const orderRows=rows.length?rows.map(o=>'<tr><td>'+dateLabel(o.created_at)+'</td><td class="num">'+safe(o.order_number||"—")+'</td><td>'+safe(o.customer_name||"—")+'</td><td>'+safe(label(o.status))+'</td><td class="num">'+cash(o.total)+'</td></tr>').join(""):'<tr><td colspan="5" class="empty-cell">لا توجد طلبات خلال الفترة المحددة.</td></tr>';
+  const generated=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"medium",timeStyle:"short"}).format(new Date());
+  popup.document.open();
+  popup.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TIBA Patisserie - تقرير ${safe(savedFrom)} إلى ${safe(savedTo)}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800&display=swap" rel="stylesheet"><style>
+  @page{size:A4 landscape;margin:11mm 12mm 13mm}
+  *{box-sizing:border-box}html,body{margin:0;padding:0;color:#392e29;background:#fff;font-family:Alexandria,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-size:9px;line-height:1.65}.report-head{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #b66d59;padding:0 0 10px;margin-bottom:12px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:64px;height:64px;object-fit:contain}.brand h1{font-size:20px;letter-spacing:1.2px;margin:0;color:#503b34}.brand p{margin:2px 0 0;color:#9a6c5a;font-size:9px;font-weight:600}.period{text-align:left;color:#69554c}.period strong{display:block;color:#503b34;font-size:11px}.period small{font-size:8px;color:#9a887e}
+  .section-title{font-size:12px;color:#503b34;margin:0 0 7px;padding-right:8px;border-right:3px solid #b66d59}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 13px}.kpi{border:1px solid #eadbd2;border-radius:8px;padding:9px 11px;background:#fffaf7}.kpi span{display:block;color:#8a756b;font-size:8px}.kpi strong{display:block;color:#a75e4e;font-size:15px;margin-top:3px;font-variant-numeric:tabular-nums}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}.panel{border:1px solid #eadfd9;border-radius:8px;padding:10px;break-inside:avoid}.panel h2{font-size:11px;margin:0 0 7px;color:#503b34}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th{background:#6c5146;color:#fff;font-weight:700;padding:6px 7px;text-align:right;border:1px solid #6c5146}td{padding:5px 7px;border:1px solid #eadfd9;vertical-align:middle;overflow-wrap:anywhere}tbody tr:nth-child(even){background:#fff8f3}.num{font-variant-numeric:tabular-nums;text-align:center;direction:ltr}.phone{direction:ltr;text-align:right}.empty-cell{text-align:center;color:#8c766d;padding:13px}
+  .page-break{break-before:page;page-break-before:always}.orders-heading{display:flex;align-items:end;justify-content:space-between;margin:0 0 8px}.orders-heading h2{font-size:14px;margin:0;color:#503b34}.orders-heading span{font-size:8px;color:#8c766d}.orders-table th,.orders-table td{padding:5px 7px}.footnote{margin-top:12px;padding:8px 10px;border:1px solid #eadbd2;border-radius:7px;color:#79665d;background:#fffaf7;font-size:8px}.report-footer{display:flex;justify-content:space-between;gap:10px;margin-top:12px;padding-top:7px;border-top:1px solid #e6d8d0;color:#9a887e;font-size:7px}
+  .print-hint{margin:12px 0;padding:10px;background:#fff4ec;border:1px solid #e9cfc0;border-radius:8px;color:#76594e;font-size:12px}@media screen{body{max-width:1100px;margin:24px auto;padding:0 22px}.print-hint{display:block}.print-action{position:sticky;top:10px;float:left;border:0;border-radius:8px;padding:10px 18px;background:#a75e4e;color:white;font:600 12px Alexandria,Arial;cursor:pointer}.report-head{margin-top:48px}}@media print{.print-hint,.print-action{display:none!important}.report-head{break-inside:avoid}}
+  </style></head><body><button class="print-action" onclick="window.print()">طباعة / حفظ PDF</button><div class="print-hint">اختر «حفظ كملف PDF» من نافذة الطباعة. مقاس الورق مضبوط على A4 أفقي.</div>
+  <header class="report-head"><div class="brand"><img src="https://tibapatisseriebns-cell.github.io/Tiba-Patisserie/tiba-logo.svg" alt="TIBA"><div><h1>TIBA PATISSERIE</h1><p>تقرير المبيعات والإدارة</p></div></div><div class="period"><strong>الفترة: ${safe(savedFrom)} — ${safe(savedTo)}</strong><small>تاريخ إنشاء التقرير: ${safe(generated)}</small></div></header>
+  <h2 class="section-title">الملخص التنفيذي</h2><section class="kpis"><div class="kpi"><span>إجمالي المبيعات المكتملة</span><strong>${cash(revenue)}</strong></div><div class="kpi"><span>الطلبات المكتملة</span><strong>${completed.length}</strong></div><div class="kpi"><span>متوسط الطلب المكتمل</span><strong>${cash(avg)}</strong></div><div class="kpi"><span>إجمالي الطلبات بالفترة</span><strong>${rows.length}</strong></div></section>
+  <section class="two-col"><div class="panel"><h2>المبيعات اليومية</h2><table><thead><tr><th>التاريخ</th><th>عدد الطلبات</th><th>المبيعات المكتملة</th></tr></thead><tbody>${dailyRows}</tbody></table></div><div class="panel"><h2>حالات الطلبات</h2><table><thead><tr><th>الحالة</th><th>عدد الطلبات</th></tr></thead><tbody>${statusRows}</tbody></table></div></section>
+  <section class="two-col"><div class="panel"><h2>أكثر المنتجات مبيعًا</h2><table><thead><tr><th>#</th><th>المنتج</th><th>الكمية</th><th>قيمة المبيعات</th></tr></thead><tbody>${bestRows}</tbody></table></div><div class="panel"><h2>تكرار العملاء</h2><table><thead><tr><th>اسم العميل</th><th>رقم الهاتف</th><th>عدد الطلبات</th></tr></thead><tbody>${customerExportRows}</tbody></table></div></section>
+  <div class="footnote">مصدر البيانات: قاعدة بيانات TIBA. يتم احتساب الإيرادات من الطلبات المكتملة فقط. لا يتضمن هذا التقرير أي تعديل على سجلات الطلبات أو بيانات النظام.</div><div class="report-footer"><span>TIBA PATISSERIE · تقرير رسمي</span><span>الفترة ${safe(savedFrom)} إلى ${safe(savedTo)}</span></div>
+  <section class="page-break"><div class="orders-heading"><h2>تفاصيل الطلبات</h2><span>عدد السجلات: ${rows.length}</span></div><table class="orders-table"><thead><tr><th style="width:17%">التاريخ</th><th style="width:12%">رقم الطلب</th><th style="width:29%">اسم العميل</th><th style="width:19%">الحالة</th><th style="width:23%">الإجمالي</th></tr></thead><tbody>${orderRows}</tbody></table><div class="footnote">تم استخراج تفاصيل الطلبات كما هي مسجلة في النظام للفترة المحددة.</div><div class="report-footer"><span>TIBA PATISSERIE · تفاصيل الطلبات</span><span>تم إنشاء التقرير ${safe(generated)}</span></div></section>
+  <script>window.addEventListener("load",()=>{document.fonts&&document.fonts.ready.then(()=>setTimeout(()=>window.print(),250))});<\/script></body></html>`);
+  popup.document.close();
+  setTimeout(()=>{button.disabled=false;button.textContent="تصدير التقرير PDF · A4"},1500);
  };
 }
 
