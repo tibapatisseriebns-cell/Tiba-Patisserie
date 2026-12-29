@@ -118,7 +118,7 @@ function renderOffers(){
  const names=["كعك","بسكوت","بتي فور","غريبة","كوكيز"];
  const items=names.map(name=>state.products.find(p=>String(p.name||"").trim()===name)).filter(p=>p&&p.discount_price!=null&&Number(p.discount_price)<Number(p.price));
  const el=$("#offerCards");if(!el)return;
- el.innerHTML=items.map(p=>'<button type="button" class="offer-card" data-open-product="'+esc(p.id)+'"><img loading="lazy" src="'+esc(imgUrl(p))+'" alt="'+esc(p.name)+'"><span class="offer-card-copy"><b>'+esc(p.name)+'</b><del>'+money(p.price)+'</del><strong>'+money(p.discount_price)+'</strong><small>السعر بعد الخصم</small></span></button>').join("");
+ el.innerHTML=items.map(p=>'<button type="button" class="offer-card" data-open-product="'+esc(p.id)+'"><img loading="lazy" src="'+esc(imgUrl(p))+'" alt="'+esc(p.name)+'"><span class="offer-card-copy"><b>'+esc(p.name)+'</b><del>'+money(p.price)+'</del><strong>'+money(p.discount_price)+'</strong></span></button>').join("");
 }
 
 function renderCategories(){
