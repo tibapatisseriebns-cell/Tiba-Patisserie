@@ -578,3 +578,12 @@ body>.developer-footer .developer-contacts a{
 
 /* Scheduled pickup details in admin order cards */
 .order-meta .pickup-order-time{color:#f0d69b;font-weight:800}
+
+/* TIBA admin catalog tools */
+.catalog-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.catalog-stats>div{background:#fff;border:1px solid #efdfd6;border-radius:15px;padding:15px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 20px #573b2c08}
+.catalog-stats small{color:#8c766d}.catalog-stats b{font-size:25px;color:#a65f50;font-variant-numeric:tabular-nums}
+.catalog-toolbar select{background:#fffaf6;border:1px solid #e7d5cb;border-radius:10px;padding:10px;color:#503b34;font:inherit}
+.status-pill{display:inline-flex;border-radius:999px;padding:5px 10px;font-size:11px;font-weight:700}.status-pill.is-active{background:#e8f5ed;color:#28774b}.status-pill.is-hidden{background:#f8e9e6;color:#a34f48}
+.backup-card{margin-top:18px}.backup-card p,.backup-card small{color:#8c766d;line-height:1.9}.backup-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:15px 0}.backup-file-label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:#fff7f2;color:#795d52;border:1px solid #e7d5cb;border-radius:10px;padding:11px 16px}.backup-status{color:#28774b;font-size:12px;margin-top:8px}
+@media(max-width:760px){.catalog-stats{gap:7px}.catalog-stats>div{padding:10px}.catalog-stats b{font-size:21px}.catalog-toolbar>*{width:100%}.backup-actions>*{width:100%}}
